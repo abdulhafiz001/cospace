@@ -9,6 +9,9 @@ export async function updateProfileSettings(data: {
   name: string;
   phone?: string;
   bio?: string;
+  image?: string;
+  religion?: "ISLAM" | "CHRISTIANITY" | "TRADITIONAL" | "OTHER" | "PREFER_NOT_TO_SAY";
+  religiousPreference?: "OPEN_TO_ALL" | "SAME_FAITH_ONLY" | "DO_NOT_MIND";
   cleanliness: number;
   sleepSchedule: "EARLY_BIRD" | "BALANCED" | "NIGHT_OWL";
   workFromHomeDays: number;
@@ -32,6 +35,7 @@ export async function updateProfileSettings(data: {
       data: {
         name: data.name,
         phone: data.phone,
+        ...(data.image ? { image: data.image } : {}),
       },
     });
 
@@ -49,6 +53,8 @@ export async function updateProfileSettings(data: {
         budgetMax: data.budgetMax,
         primaryDistrict: data.primaryDistrict,
         preferredDistricts: data.preferredDistricts,
+        ...(data.religion ? { religion: data.religion } : {}),
+        ...(data.religiousPreference ? { religiousPreference: data.religiousPreference } : {}),
       },
     });
 

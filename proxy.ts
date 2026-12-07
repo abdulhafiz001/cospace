@@ -9,10 +9,12 @@ export function proxy(request: NextRequest) {
     request.cookies.get("next-auth.session-token")?.value ||
     request.cookies.get("__Secure-next-auth.session-token")?.value;
 
-  const isAuthRoute =
-    pathname.startsWith("/login") ||
-    pathname.startsWith("/signup") ||
-    pathname.startsWith("/forgot-password");
+  const isAdminAuthRoute =
+    pathname.startsWith("/admin/login") || pathname.startsWith("/cospace/administration");
+
+  if (isAdminAuthRoute) {
+    return NextResponse.next();
+  }
 
   const isProtectedRoute =
     pathname.startsWith("/dashboard") ||
@@ -25,11 +27,11 @@ export function proxy(request: NextRequest) {
     pathname.startsWith("/admin") ||
     pathname.startsWith("/onboarding");
 
-  if (isAuthRoute && sessionCookie) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
-  }
-
+  // Only redirect if attempting to access protected routes without any session cookie
   if (isProtectedRoute && !sessionCookie) {
+    if (pathname.startsWith("/admin")) {
+      return NextResponse.redirect(new URL("/admin/login", request.url));
+    }
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);
@@ -49,8 +51,6 @@ export const config = {
     "/settings/:path*",
     "/admin/:path*",
     "/onboarding/:path*",
-    "/login",
-    "/signup",
-    "/forgot-password",
+    "/cospace/:path*",
   ],
 };

@@ -19,8 +19,11 @@ import { toggleSavedMatch } from "@/app/actions/saved";
 export interface FlatmateCardData {
   userId: string;
   name: string;
+  image?: string | null;
   age?: number | null;
   gender: string;
+  genderPreference: string;
+  religion?: string;
   occupation: string;
   occupationTitle?: string | null;
   primaryDistrict: string;
@@ -74,8 +77,12 @@ export default function MatchCard({
       <div className="p-5 pb-4 space-y-3.5">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-2xl bg-[#059669]/10 text-[#059669] font-bold text-lg flex items-center justify-center border border-emerald-100 flex-shrink-0">
-              {flatmate.name.charAt(0).toUpperCase()}
+            <div className="w-12 h-12 rounded-2xl bg-[#059669]/10 text-[#059669] font-bold text-lg flex items-center justify-center border border-emerald-100 flex-shrink-0 overflow-hidden">
+              {flatmate.image ? (
+                <img src={flatmate.image} alt={flatmate.name} className="w-full h-full object-cover" />
+              ) : (
+                flatmate.name.charAt(0).toUpperCase()
+              )}
             </div>
             <div>
               <div className="flex items-center gap-1.5">
@@ -91,6 +98,7 @@ export default function MatchCard({
               <p className="text-xs text-[#64748B]">
                 {flatmate.occupationTitle || flatmate.occupation.replace("_", " ")}
                 {flatmate.age ? ` • ${flatmate.age} yrs` : ""}
+                {flatmate.religion && flatmate.religion !== "PREFER_NOT_TO_SAY" ? ` • ${flatmate.religion.charAt(0) + flatmate.religion.slice(1).toLowerCase()}` : ""}
               </p>
             </div>
           </div>

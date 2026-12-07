@@ -31,7 +31,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       {/* Footer */}
       <div className="text-center text-xs text-[#64748B] mt-8">
-        &copy; {new Date().getFullYear()} CoSpace. Final Year Capstone Project (Abuja Case Study).
+        &copy; 2026 CoSpace. Final Year Capstone Project (Abuja Case Study).
       </div>
     </div>
   );

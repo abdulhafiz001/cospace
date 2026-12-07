@@ -70,7 +70,11 @@ export async function GET() {
       })
     );
 
-    return NextResponse.json({ conversations: formatted });
+    return NextResponse.json({
+      conversations: formatted,
+      currentUserVerificationStatus:
+        (session.user as { verificationStatus?: string }).verificationStatus || "UNVERIFIED",
+    });
   } catch (error) {
     console.error("GET /api/conversations error:", error);
     return NextResponse.json({ error: "Failed to fetch conversations" }, { status: 500 });

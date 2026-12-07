@@ -12,7 +12,9 @@ import {
   ArrowLeft,
   CheckCircle2,
   Loader2,
-  AlertCircle
+  AlertCircle,
+  UploadCloud,
+  Camera
 } from "lucide-react";
 import { ABUJA_DISTRICTS, HOBBIES_LIST, formatNaira } from "@/lib/constants/abuja";
 import { saveOnboardingProfile } from "@/app/actions/onboarding";
@@ -27,9 +29,12 @@ interface OnboardingFormState {
   age: number;
   gender: "MALE" | "FEMALE" | "NON_BINARY" | "PREFER_NOT_TO_SAY";
   genderPreference: "ANY" | "MALE_ONLY" | "FEMALE_ONLY" | "SAME_GENDER";
+  religion: "ISLAM" | "CHRISTIANITY" | "TRADITIONAL" | "OTHER" | "PREFER_NOT_TO_SAY";
+  religiousPreference: "OPEN_TO_ALL" | "SAME_FAITH_ONLY" | "DO_NOT_MIND";
   occupation: "STUDENT" | "NYSC" | "NINE_TO_FIVE" | "REMOTE" | "SELF_EMPLOYED";
   occupationTitle: string;
   bio: string;
+  image: string;
   cleanliness: number;
   sleepSchedule: "EARLY_BIRD" | "BALANCED" | "NIGHT_OWL";
   workFromHomeDays: number;
@@ -51,6 +56,8 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [uploadingDoc, setUploadingDoc] = useState(false);
 
   // Form State
   const [formData, setFormData] = useState<OnboardingFormState>({
@@ -64,9 +71,12 @@ export default function OnboardingPage() {
     age: 26,
     gender: "MALE",
     genderPreference: "ANY",
+    religion: "PREFER_NOT_TO_SAY",
+    religiousPreference: "OPEN_TO_ALL",
     occupation: "NINE_TO_FIVE",
     occupationTitle: "Software Engineer",
     bio: "Productive and easy-going. Looking for a clean, peaceful apartment in Abuja to split with another working professional.",
+    image: "",
 
     cleanliness: 4,
     sleepSchedule: "BALANCED",
@@ -107,6 +117,64 @@ export default function OnboardingPage() {
           : [...prev.hobbies, hobby]
       };
     });
+  };
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingAvatar(true);
+    setError(null);
+    try {
+      const data = new FormData();
+      data.append("file", file);
+      data.append("folder", "cospace_profiles");
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: data,
+      });
+
+      const json = await res.json();
+      if (res.ok && json.url) {
+        setFormData((prev) => ({ ...prev, image: json.url }));
+      } else {
+        setError(json.error || "Failed to upload avatar");
+      }
+    } catch {
+      setError("Failed to upload avatar image");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingDoc(true);
+    setError(null);
+    try {
+      const data = new FormData();
+      data.append("file", file);
+      data.append("folder", "cospace_verifications");
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: data,
+      });
+
+      const json = await res.json();
+      if (res.ok && json.url) {
+        setFormData((prev) => ({ ...prev, documentUrl: json.url }));
+      } else {
+        setError(json.error || "Failed to upload document");
+      }
+    } catch {
+      setError("Failed to upload verification document");
+    } finally {
+      setUploadingDoc(false);
+    }
   };
 
   const handleNext = () => {
@@ -349,8 +417,38 @@ export default function OnboardingPage() {
           {step === 2 && (
             <div className="space-y-5">
               <div>
-                <h2 className="text-lg font-bold text-[#0F172A]">About You &amp; Your Occupation</h2>
-                <p className="text-xs text-[#64748B]">Help prospective flatmates understand your work and background.</p>
+                <h2 className="text-lg font-bold text-[#0F172A]">About You &amp; Your Background</h2>
+                <p className="text-xs text-[#64748B]">Help prospective flatmates understand your work and lifestyle identity.</p>
+              </div>
+
+              {/* Profile Picture Upload to Cloudinary */}
+              <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center gap-4">
+                <div className="relative w-16 h-16 rounded-2xl bg-emerald-100 flex items-center justify-center overflow-hidden border border-emerald-200 flex-shrink-0">
+                  {formData.image ? (
+                    <img src={formData.image} alt="Avatar Preview" className="w-full h-full object-cover" />
+                  ) : (
+                    <Camera className="w-6 h-6 text-[#059669]" />
+                  )}
+                  {uploadingAvatar && (
+                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+                      <Loader2 className="w-5 h-5 text-white animate-spin" />
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="font-bold text-xs text-[#0F172A]">Profile Picture</div>
+                  <p className="text-[11px] text-[#64748B]">Upload a friendly photo for your flatmate card.</p>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-emerald-50 hover:border-emerald-200 cursor-pointer transition-colors">
+                    <UploadCloud className="w-3.5 h-3.5 text-[#059669]" />
+                    <span>{formData.image ? "Change Photo" : "Upload Photo"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleAvatarUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -397,6 +495,41 @@ export default function OnboardingPage() {
                     <option value="MALE_ONLY">Male Only</option>
                     <option value="FEMALE_ONLY">Female Only</option>
                     <option value="SAME_GENDER">Same Gender</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Religion & Religious Preference (Nigerian Context) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0]">
+                <div>
+                  <label className="block text-xs font-bold text-[#0F172A] mb-1 uppercase tracking-wider">
+                    Your Religion / Faith
+                  </label>
+                  <select
+                    value={formData.religion}
+                    onChange={(e) => setFormData({ ...formData, religion: e.target.value as OnboardingFormState["religion"] })}
+                    className="w-full px-3.5 py-2.5 bg-white border border-[#CBD5E1] rounded-xl text-sm text-[#0F172A]"
+                  >
+                    <option value="CHRISTIANITY">Christianity</option>
+                    <option value="ISLAM">Islam</option>
+                    <option value="TRADITIONAL">Traditional Worshipper</option>
+                    <option value="OTHER">Other / Non-Religious</option>
+                    <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#0F172A] mb-1 uppercase tracking-wider">
+                    Flatmate Faith Preference
+                  </label>
+                  <select
+                    value={formData.religiousPreference}
+                    onChange={(e) => setFormData({ ...formData, religiousPreference: e.target.value as OnboardingFormState["religiousPreference"] })}
+                    className="w-full px-3.5 py-2.5 bg-white border border-[#CBD5E1] rounded-xl text-sm text-[#0F172A]"
+                  >
+                    <option value="OPEN_TO_ALL">Open to all religions (Do not mind)</option>
+                    <option value="SAME_FAITH_ONLY">Prefer same faith flatmate only</option>
+                    <option value="DO_NOT_MIND">Do not mind any religion</option>
                   </select>
                 </div>
               </div>
@@ -633,7 +766,7 @@ export default function OnboardingPage() {
               <div>
                 <h2 className="text-lg font-bold text-[#0F172A]">Trust &amp; Identity Verification</h2>
                 <p className="text-xs text-[#64748B]">
-                  Verified flatmates receive a badge and get 4x more responses on CoSpace.
+                  Verified flatmates receive a badge, unlock chat permissions, and get 4x more responses on CoSpace.
                 </p>
               </div>
 
@@ -643,7 +776,7 @@ export default function OnboardingPage() {
                   Why Verify Your Identity?
                 </div>
                 <p className="text-emerald-800">
-                  To protect our Abuja co-living community against scams, admins review your government-issued ID. Your full number is encrypted and never shown publicly.
+                  To protect our Abuja co-living community against scams, admins review your government-issued ID. Unverified users cannot start chats. Your full number is encrypted.
                 </p>
               </div>
 
@@ -678,20 +811,44 @@ export default function OnboardingPage() {
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[#0F172A] mb-1.5 uppercase tracking-wider">
-                  Document Photo / Upload URL
+              {/* Direct Document Upload */}
+              <div className="p-4 rounded-2xl bg-[#F8FAFC] border-2 border-dashed border-[#CBD5E1] space-y-2 text-center">
+                <div className="w-10 h-10 bg-white rounded-xl shadow-xs border border-[#E2E8F0] flex items-center justify-center mx-auto text-[#059669]">
+                  <UploadCloud className="w-5 h-5" />
+                </div>
+                <div className="text-xs font-bold text-[#0F172A]">
+                  Upload Your {formData.idType} Document
+                </div>
+                <p className="text-[11px] text-[#64748B]">
+                  Upload a clear photo or PDF slip of your NIN slip, driver&apos;s license, or passport.
+                </p>
+
+                {formData.documentUrl && (
+                  <div className="p-2 bg-emerald-50 rounded-xl text-[11px] text-[#059669] font-medium flex items-center justify-center gap-1.5">
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>Document Attached Successfully</span>
+                  </div>
+                )}
+
+                <label className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#059669] text-white text-xs font-semibold hover:bg-[#047857] cursor-pointer transition-all shadow-sm">
+                  {uploadingDoc ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Uploading Document...</span>
+                    </>
+                  ) : (
+                    <>
+                      <UploadCloud className="w-3.5 h-3.5" />
+                      <span>{formData.documentUrl ? "Replace File" : "Choose File to Upload"}</span>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/*,application/pdf"
+                    onChange={handleDocUpload}
+                    className="hidden"
+                  />
                 </label>
-                <input
-                  type="text"
-                  value={formData.documentUrl}
-                  onChange={(e) => setFormData({ ...formData, documentUrl: e.target.value })}
-                  placeholder="https://example.com/uploads/id-card.jpg (optional)"
-                  className="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-[#CBD5E1] rounded-xl text-sm text-[#0F172A]"
-                />
-                <span className="text-[11px] text-[#64748B] mt-1 block">
-                  You can also complete this later from your Account Settings.
-                </span>
               </div>
             </div>
           )}

@@ -3,6 +3,7 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { signupSchema, forgotPasswordSchema, resetPasswordSchema } from "@/lib/validations";
+import { sendEmailOtp } from "@/lib/email";
 
 export async function registerUser(formData: {
   name: string;
@@ -40,10 +41,103 @@ export async function registerUser(formData: {
       },
     });
 
+    // Generate 6-digit OTP code for email verification
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 1000 * 60 * 15); // 15 mins
+
+    await prisma.emailVerificationCode.create({
+      data: {
+        email: lowerEmail,
+        code,
+        expiresAt,
+      },
+    });
+
+    await sendEmailOtp({
+      to: lowerEmail,
+      name,
+      code,
+    });
+
     return { success: true, userId: user.id };
   } catch (error) {
     console.error("Registration error:", error);
     return { success: false, error: "Something went wrong creating your account" };
+  }
+}
+
+export async function resendVerificationCode(email: string) {
+  try {
+    const lowerEmail = email.toLowerCase().trim();
+    const user = await prisma.user.findUnique({
+      where: { email: lowerEmail },
+    });
+
+    if (!user) {
+      return { success: false, error: "User not found" };
+    }
+
+    // Invalidate existing codes
+    await prisma.emailVerificationCode.deleteMany({
+      where: { email: lowerEmail },
+    });
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const expiresAt = new Date(Date.now() + 1000 * 60 * 15);
+
+    await prisma.emailVerificationCode.create({
+      data: {
+        email: lowerEmail,
+        code,
+        expiresAt,
+      },
+    });
+
+    await sendEmailOtp({
+      to: lowerEmail,
+      name: user.name,
+      code,
+    });
+
+    return { success: true, message: "A new 6-digit code has been sent to your email." };
+  } catch (error) {
+    console.error("Resend verification code error:", error);
+    return { success: false, error: "Failed to resend verification code" };
+  }
+}
+
+export async function verifyEmailCode(email: string, code: string) {
+  try {
+    const lowerEmail = email.toLowerCase().trim();
+    const cleanCode = code.trim();
+
+    const record = await prisma.emailVerificationCode.findFirst({
+      where: {
+        email: lowerEmail,
+        code: cleanCode,
+      },
+      orderBy: { createdAt: "desc" },
+    });
+
+    if (!record || record.expiresAt < new Date()) {
+      return { success: false, error: "Invalid or expired 6-digit code. Please request a new one." };
+    }
+
+    // Mark user email verified
+    await prisma.user.update({
+      where: { email: lowerEmail },
+      data: { emailVerified: new Date() },
+    });
+
+    // Delete used code
+    await prisma.emailVerificationCode.deleteMany({
+      where: { email: lowerEmail },
+    });
+
+    return { success: true };
+  } catch (error) {
+    console.error("Verify email code error:", error);
+    return { success: false, error: "Failed to verify email" };
   }
 }
 
@@ -59,7 +153,6 @@ export async function requestPasswordReset(email: string) {
     });
 
     if (!user) {
-      // Return success to avoid email enumeration
       return { success: true, message: "If an account exists, a reset link has been generated." };
     }
 

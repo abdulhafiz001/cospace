@@ -11,7 +11,7 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#059669",
     icons: [
       {
-        src: "/images/copace-icon-nobg.png",
+        src: "/images/cospace-icon-logo.png",
         sizes: "192x192",
         type: "image/png",
       },

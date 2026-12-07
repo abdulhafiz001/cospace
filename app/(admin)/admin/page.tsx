@@ -8,10 +8,12 @@ import {
   Clock,
   CalendarCheck,
   FileText,
-  Check,
-  X,
+  TrendingUp,
+  MapPin,
+  ArrowRight,
   Loader2,
-  RefreshCw
+  RefreshCw,
+  Sparkles
 } from "lucide-react";
 import { formatNaira } from "@/lib/constants/abuja";
 
@@ -29,31 +31,15 @@ interface DistrictStat {
   avgBudget: number;
 }
 
-interface PendingVerificationRequest {
-  id: string;
-  idType: string;
-  idNumberLast4: string;
-  documentUrl?: string | null;
-  submittedAt: string;
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    createdAt: string;
-  };
-}
-
 interface AdminAnalyticsPayload {
   kpis: KPIStats;
   districtStats: DistrictStat[];
-  pendingRequests: PendingVerificationRequest[];
 }
 
-export default function AdminDashboardPage() {
+export default function AdminAnalyticsDashboard() {
   const [data, setData] = useState<AdminAnalyticsPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [processingId, setProcessingId] = useState<string | null>(null);
 
   const loadAnalytics = async () => {
     setLoading(true);
@@ -64,7 +50,7 @@ export default function AdminDashboardPage() {
       if (!res.ok) throw new Error(json.error || "Failed to load admin analytics");
       setData(json);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load admin data";
+      const msg = err instanceof Error ? err.message : "Failed to load analytics";
       setError(msg);
     } finally {
       setLoading(false);
@@ -83,7 +69,7 @@ export default function AdminDashboardPage() {
         }
       } catch (err: unknown) {
         if (mounted) {
-          const msg = err instanceof Error ? err.message : "Failed to load admin data";
+          const msg = err instanceof Error ? err.message : "Failed to load analytics";
           setError(msg);
           setLoading(false);
         }
@@ -95,32 +81,11 @@ export default function AdminDashboardPage() {
     };
   }, []);
 
-  const handleVerificationAction = async (requestId: string, action: "APPROVE" | "REJECT") => {
-    setProcessingId(requestId);
-    try {
-      const res = await fetch(`/api/admin/verifications/${requestId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action }),
-      });
-      if (res.ok) {
-        await loadAnalytics();
-      } else {
-        const json = await res.json();
-        alert(json.error || "Action failed");
-      }
-    } catch (err) {
-      console.error("Verification action error:", err);
-    } finally {
-      setProcessingId(null);
-    }
-  };
-
   if (loading && !data) {
     return (
       <div className="p-8 max-w-6xl mx-auto flex flex-col items-center justify-center min-h-[60vh] space-y-3">
-        <Loader2 className="w-8 h-8 animate-spin text-purple-600" />
-        <p className="text-xs text-[#64748B]">Loading Abuja CoSpace Analytics & Moderation Portal...</p>
+        <Loader2 className="w-8 h-8 animate-spin text-emerald-400" />
+        <p className="text-xs text-slate-400">Loading Abuja platform metrics &amp; intelligence...</p>
       </div>
     );
   }
@@ -128,204 +93,247 @@ export default function AdminDashboardPage() {
   if (error || !data) {
     return (
       <div className="p-8 max-w-6xl mx-auto text-center space-y-4">
-        <div className="p-4 bg-red-50 text-red-700 text-xs rounded-2xl max-w-md mx-auto">
-          {error || "Unable to load data"}
+        <div className="p-4 bg-red-950/50 border border-red-800 text-red-300 text-xs rounded-2xl max-w-md mx-auto">
+          {error || "Unable to load analytics"}
         </div>
-        <Link href="/dashboard" className="text-xs text-[#059669] font-semibold hover:underline">
-          Return to Flatmate Dashboard
-        </Link>
+        <button
+          onClick={loadAnalytics}
+          className="text-xs text-emerald-400 font-semibold hover:underline"
+        >
+          Try Reloading
+        </button>
       </div>
     );
   }
 
-  const { kpis, districtStats, pendingRequests } = data;
+  const { kpis, districtStats } = data;
+  const verifiedPercentage = kpis.totalUsers > 0 ? Math.round((kpis.verifiedUsers / kpis.totalUsers) * 100) : 0;
+  const totalDistrictDemand = districtStats.reduce((acc, d) => acc + d.userCount, 0);
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-8">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E2E8F0]">
+    <div className="p-6 sm:p-8 lg:p-10 max-w-7xl mx-auto space-y-8 text-slate-100">
+      {/* Dashboard Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-black text-[#0F172A] tracking-tight">
-              Admin Moderation & Abuja Analytics
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+              Platform Analytics &amp; FCT Intelligence
             </h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-purple-50 text-[11px] font-bold text-purple-700 border border-purple-200">
-              Admin Portal
+            <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold">
+              Live Metrics
             </span>
           </div>
-          <p className="text-xs text-[#64748B] mt-1">
-            Review user identity verifications and inspect district housing demand across the Federal Capital Territory.
+          <p className="text-xs text-slate-400 mt-1">
+            Real-time aggregate data covering Abuja co-living search demand, average budgets, and identity verification funnel.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <Link
-            href="/dashboard"
-            className="px-3 py-1.5 rounded-xl bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F8FAFC]"
+            href="/admin/verifications"
+            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-lg shadow-emerald-900/20 flex items-center gap-1.5"
           >
-            Switch to User View
+            <ShieldCheck className="w-4 h-4" />
+            <span>Review Verifications ({kpis.pendingVerifications})</span>
           </Link>
           <button
             onClick={loadAnalytics}
-            className="p-2 rounded-xl bg-white border border-[#CBD5E1] text-[#0F172A] hover:bg-[#F8FAFC]"
-            title="Refresh"
+            className="p-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
+            title="Refresh Metrics"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div className="p-4 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-[#64748B]">
-            <span className="text-[10px] font-bold uppercase">Total Users</span>
-            <Users className="w-3.5 h-3.5 text-[#059669]" />
+      {/* KPI Cards Row */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm space-y-1.5">
+          <div className="flex items-center justify-between text-slate-400 text-xs">
+            <span className="font-semibold">Total Registered</span>
+            <Users className="w-4 h-4 text-emerald-400" />
           </div>
-          <div className="text-2xl font-black text-[#0F172A]">{kpis.totalUsers}</div>
+          <div className="text-2xl font-black text-white">{kpis.totalUsers}</div>
+          <div className="text-[10px] text-emerald-400 flex items-center gap-1 font-semibold">
+            <TrendingUp className="w-3 h-3" />
+            <span>Active Abuja Pool</span>
+          </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-[#64748B]">
-            <span className="text-[10px] font-bold uppercase">Verified IDs</span>
-            <ShieldCheck className="w-3.5 h-3.5 text-blue-600" />
+        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm space-y-1.5">
+          <div className="flex items-center justify-between text-slate-400 text-xs">
+            <span className="font-semibold">Verified Users</span>
+            <ShieldCheck className="w-4 h-4 text-blue-400" />
           </div>
-          <div className="text-2xl font-black text-blue-600">{kpis.verifiedUsers}</div>
+          <div className="text-2xl font-black text-blue-400">{kpis.verifiedUsers}</div>
+          <div className="text-[10px] text-slate-400">
+            {verifiedPercentage}% of total users verified
+          </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-[#64748B]">
-            <span className="text-[10px] font-bold uppercase">Pending IDs</span>
-            <Clock className="w-3.5 h-3.5 text-amber-600" />
+        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm space-y-1.5">
+          <div className="flex items-center justify-between text-slate-400 text-xs">
+            <span className="font-semibold">Pending Review</span>
+            <Clock className="w-4 h-4 text-amber-400" />
           </div>
-          <div className="text-2xl font-black text-amber-600">{kpis.pendingVerifications}</div>
+          <div className="text-2xl font-black text-amber-400">{kpis.pendingVerifications}</div>
+          <Link href="/admin/verifications" className="text-[10px] text-amber-400 hover:underline block font-semibold">
+            Needs admin review &rarr;
+          </Link>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-[#64748B]">
-            <span className="text-[10px] font-bold uppercase">Meetups</span>
-            <CalendarCheck className="w-3.5 h-3.5 text-emerald-600" />
+        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm space-y-1.5">
+          <div className="flex items-center justify-between text-slate-400 text-xs">
+            <span className="font-semibold">Physical Meetups</span>
+            <CalendarCheck className="w-4 h-4 text-emerald-400" />
           </div>
-          <div className="text-2xl font-black text-[#0F172A]">{kpis.scheduledMeetups}</div>
+          <div className="text-2xl font-black text-white">{kpis.scheduledMeetups}</div>
+          <div className="text-[10px] text-slate-400">Scheduled at safe landmarks</div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white border border-[#E2E8F0] shadow-sm space-y-1 col-span-2 sm:col-span-1">
-          <div className="flex items-center justify-between text-[#64748B]">
-            <span className="text-[10px] font-bold uppercase">Agreed Splits</span>
-            <FileText className="w-3.5 h-3.5 text-purple-600" />
+        <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm space-y-1.5 col-span-2 sm:col-span-1">
+          <div className="flex items-center justify-between text-slate-400 text-xs">
+            <span className="font-semibold">Agreed Splits</span>
+            <FileText className="w-4 h-4 text-purple-400" />
           </div>
-          <div className="text-2xl font-black text-purple-600">{kpis.agreedAgreements}</div>
+          <div className="text-2xl font-black text-purple-400">{kpis.agreedAgreements}</div>
+          <div className="text-[10px] text-slate-400">Finalized co-living agreements</div>
         </div>
       </div>
 
-      {/* ID Verification Review Queue */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm overflow-hidden space-y-4">
-        <div className="p-5 border-b border-[#F1F5F9] flex items-center justify-between">
+      {/* Main Stats Charts Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Chart 1: Abuja District Housing Demand Distribution (8 Cols) */}
+        <div className="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-sm space-y-5">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-sm font-bold text-white flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-emerald-400" />
+                <span>Abuja District Housing Demand &amp; Budget Index</span>
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Distribution of flatmate searches and average annual rent budget per district.
+              </p>
+            </div>
+            <span className="text-xs font-bold text-slate-400">
+              {districtStats.length} Districts Analyzed
+            </span>
+          </div>
+
+          <div className="space-y-3.5 pt-2">
+            {districtStats.map((stat) => {
+              const pct = totalDistrictDemand > 0 ? Math.round((stat.userCount / totalDistrictDemand) * 100) : 0;
+              return (
+                <div key={stat.district} className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 font-semibold text-white">
+                      <span>{stat.district}</span>
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                        {stat.userCount} candidate{stat.userCount === 1 ? "" : "s"} ({pct}%)
+                      </span>
+                    </div>
+                    <div className="text-xs font-bold text-emerald-400">
+                      Avg: {formatNaira(stat.avgBudget)}/yr
+                    </div>
+                  </div>
+
+                  {/* Horizontal Bar Chart Meter */}
+                  <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                    <div
+                      className="bg-gradient-to-r from-emerald-600 to-emerald-400 h-full rounded-full transition-all duration-700"
+                      style={{ width: `${Math.max(8, pct * 2.2)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Chart 2: Platform Trust & Funnel Health (4 Cols) */}
+        <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-sm space-y-6">
           <div>
-            <h2 className="text-sm font-bold text-[#0F172A]">
-              Pending Identity & NIN Verifications
+            <h2 className="text-sm font-bold text-white flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-emerald-400" />
+              <span>Identity Trust Funnel</span>
             </h2>
-            <p className="text-xs text-[#64748B]">
-              Review government ID credentials to grant verified trust badges.
+            <p className="text-xs text-slate-400 mt-0.5">
+              Verification status breakdown across active users.
             </p>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-amber-50 text-[10px] font-bold text-amber-700 border border-amber-200">
-            {pendingRequests.length} Pending
-          </span>
-        </div>
 
-        {pendingRequests.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#64748B]">
-            No pending identity verification submissions in queue.
+          {/* Visual Gauge */}
+          <div className="p-5 rounded-2xl bg-slate-950/60 border border-slate-800 text-center space-y-2">
+            <div className="text-4xl font-black text-emerald-400">
+              {verifiedPercentage}%
+            </div>
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-300">
+              Verified Trust Score
+            </div>
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              {kpis.verifiedUsers} out of {kpis.totalUsers} users hold verified NIN or government credentials.
+            </p>
           </div>
-        ) : (
-          <div className="divide-y divide-[#F1F5F9]">
-            {pendingRequests.map((req) => (
-              <div
-                key={req.id}
-                className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-[#F8FAFC] transition-colors"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-[#0F172A]">{req.user.name}</span>
-                    <span className="text-[11px] text-[#64748B]">({req.user.email})</span>
-                  </div>
-                  <div className="text-xs text-[#475569] flex items-center gap-3">
-                    <span>
-                      Type: <strong className="text-[#0F172A]">{req.idType}</strong>
-                    </span>
-                    <span>
-                      Number: <strong>•••• •••• {req.idNumberLast4}</strong>
-                    </span>
-                    <span className="text-[10px] text-[#94A3B8]">
-                      Submitted: {new Date(req.submittedAt).toLocaleDateString()}
-                    </span>
-                  </div>
-                  {req.documentUrl && (
-                    <a
-                      href={req.documentUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-[11px] text-[#059669] font-medium hover:underline block pt-0.5"
-                    >
-                      View Uploaded Document Link ↗
-                    </a>
-                  )}
-                </div>
 
-                <div className="flex items-center gap-2 self-start sm:self-auto">
-                  <button
-                    onClick={() => handleVerificationAction(req.id, "APPROVE")}
-                    disabled={processingId === req.id}
-                    className="px-3.5 py-1.5 rounded-xl bg-[#059669] text-white text-xs font-semibold hover:bg-[#047857] flex items-center gap-1 shadow-sm disabled:opacity-50"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Approve & Verify</span>
-                  </button>
-                  <button
-                    onClick={() => handleVerificationAction(req.id, "REJECT")}
-                    disabled={processingId === req.id}
-                    className="px-3.5 py-1.5 rounded-xl bg-white border border-[#CBD5E1] text-xs font-semibold text-red-600 hover:bg-red-50 flex items-center gap-1 disabled:opacity-50"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    <span>Reject</span>
-                  </button>
-                </div>
+          {/* Funnel Progress Bars */}
+          <div className="space-y-3 text-xs">
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-slate-300">Verified IDs</span>
+                <span className="font-bold text-blue-400">{kpis.verifiedUsers}</span>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Abuja District Demand & Average Rent Stats */}
-      <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-sm p-5 sm:p-6 space-y-4">
-        <div>
-          <h2 className="text-sm font-bold text-[#0F172A]">
-            Abuja District Demand & Average Rent Budgets
-          </h2>
-          <p className="text-xs text-[#64748B]">
-            Platform analytics aggregated from active flatmate search criteria in the FCT.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
-          {districtStats.map((stat) => (
-            <div
-              key={stat.district}
-              className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] space-y-1"
-            >
-              <div className="flex items-center justify-between text-xs font-bold text-[#0F172A]">
-                <span>{stat.district}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-[#059669] border border-emerald-100">
-                  {stat.userCount} candidate{stat.userCount === 1 ? "" : "s"}
-                </span>
-              </div>
-              <div className="text-xs text-[#64748B]">
-                Average Budget:{" "}
-                <span className="font-bold text-[#059669]">{formatNaira(stat.avgBudget)}</span> / yr
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div
+                  className="bg-blue-500 h-full rounded-full"
+                  style={{ width: `${(kpis.verifiedUsers / Math.max(kpis.totalUsers, 1)) * 100}%` }}
+                />
               </div>
             </div>
-          ))}
+
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-slate-300">Pending Review</span>
+                <span className="font-bold text-amber-400">{kpis.pendingVerifications}</span>
+              </div>
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div
+                  className="bg-amber-500 h-full rounded-full"
+                  style={{ width: `${(kpis.pendingVerifications / Math.max(kpis.totalUsers, 1)) * 100}%` }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-slate-300">Unverified</span>
+                <span className="font-bold text-slate-400">
+                  {Math.max(0, kpis.totalUsers - kpis.verifiedUsers - kpis.pendingVerifications)}
+                </span>
+              </div>
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div
+                  className="bg-slate-600 h-full rounded-full"
+                  style={{
+                    width: `${
+                      (Math.max(0, kpis.totalUsers - kpis.verifiedUsers - kpis.pendingVerifications) /
+                        Math.max(kpis.totalUsers, 1)) *
+                      100
+                    }%`,
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="pt-2 border-t border-slate-800">
+            <Link
+              href="/admin/users"
+              className="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <span>Manage User Directory</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
         </div>
       </div>
     </div>

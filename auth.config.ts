@@ -13,7 +13,18 @@ export const authConfig: NextAuthConfig = {
       const isAuthRoute =
         pathname.startsWith("/login") ||
         pathname.startsWith("/signup") ||
+        pathname.startsWith("/verify-email") ||
         pathname.startsWith("/forgot-password");
+
+      const isAdminLoginRoute =
+        pathname.startsWith("/admin/login") || pathname.startsWith("/cospace/administration");
+
+      if (isAdminLoginRoute) {
+        if (isLoggedIn && (auth.user as { role?: string })?.role === "ADMIN") {
+          return Response.redirect(new URL("/admin", nextUrl));
+        }
+        return true;
+      }
 
       const isAdminRoute = pathname.startsWith("/admin");
       const isOnboardingRoute = pathname.startsWith("/onboarding");
@@ -37,7 +48,8 @@ export const authConfig: NextAuthConfig = {
 
       if (isProtectedRoute || isOnboardingRoute) {
         if (!isLoggedIn) {
-          const redirectUrl = new URL("/login", nextUrl);
+          const redirectTarget = pathname.startsWith("/admin") ? "/admin/login" : "/login";
+          const redirectUrl = new URL(redirectTarget, nextUrl);
           redirectUrl.searchParams.set("callbackUrl", pathname);
           return Response.redirect(redirectUrl);
         }

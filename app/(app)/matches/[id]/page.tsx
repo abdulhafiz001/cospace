@@ -15,7 +15,6 @@ import {
   Sparkles,
   Clock,
   Coffee,
-  ArrowRight,
   Loader2
 } from "lucide-react";
 import { formatNaira } from "@/lib/constants/abuja";
@@ -25,8 +24,10 @@ interface MatchBreakdownPayload {
   candidate: {
     userId: string;
     name: string;
+    image?: string | null;
     age?: number | null;
     gender: string;
+    religion?: string | null;
     occupation: string;
     occupationTitle?: string | null;
     bio?: string | null;
@@ -52,6 +53,7 @@ interface MatchBreakdownPayload {
     guestPolicy: string;
     smokingHabit: string;
     noiseTolerance: number;
+    religion?: string;
   };
   compatibility: {
     overallScore: number;
@@ -172,8 +174,12 @@ export default function MatchDetailPage() {
       {/* Candidate Hero Card */}
       <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E2E8F0] shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="flex items-start sm:items-center gap-4">
-          <div className="w-16 h-16 rounded-3xl bg-[#059669]/10 text-[#059669] font-black text-2xl flex items-center justify-center border border-emerald-100 flex-shrink-0">
-            {candidate.name.charAt(0).toUpperCase()}
+          <div className="w-16 h-16 rounded-3xl bg-[#059669]/10 text-[#059669] font-black text-2xl flex items-center justify-center border border-emerald-100 flex-shrink-0 overflow-hidden">
+            {candidate.image ? (
+              <img src={candidate.image} alt={candidate.name} className="w-full h-full object-cover" />
+            ) : (
+              candidate.name.charAt(0).toUpperCase()
+            )}
           </div>
           <div>
             <div className="flex items-center gap-2">
@@ -389,6 +395,11 @@ export default function MatchDetailPage() {
             <div className="font-medium text-[#475569]">Smoking Habit</div>
             <div className="text-center text-[#0F172A]">{myProfile.smokingHabit.replace("_", " ")}</div>
             <div className="text-center font-semibold text-[#059669]">{candidate.smokingHabit.replace("_", " ")}</div>
+          </div>
+          <div className="grid grid-cols-3 p-3.5 bg-[#F8FAFC]/50">
+            <div className="font-medium text-[#475569]">Religion / Faith</div>
+            <div className="text-center text-[#0F172A]">{myProfile.religion ? myProfile.religion.replace("_", " ") : "Not specified"}</div>
+            <div className="text-center font-semibold text-[#059669]">{candidate.religion ? candidate.religion.replace("_", " ") : "Not specified"}</div>
           </div>
         </div>
       </div>

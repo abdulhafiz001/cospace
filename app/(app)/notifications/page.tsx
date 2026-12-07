@@ -180,7 +180,7 @@ export default function NotificationsPage() {
           <div className="bg-white rounded-2xl border border-[#E2E8F0] p-12 text-center space-y-2">
             <Bell className="w-8 h-8 text-[#94A3B8] mx-auto" />
             <h3 className="font-bold text-sm text-[#0F172A]">No Notifications</h3>
-            <p className="text-xs text-[#64748B]">You're all caught up with your Abuja co-living activity!</p>
+            <p className="text-xs text-[#64748B]">You&apos;re all caught up with your Abuja co-living activity!</p>
           </div>
         ) : (
           filtered.map((n) => (

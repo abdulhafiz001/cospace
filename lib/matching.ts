@@ -8,6 +8,8 @@ export type SleepSchedule = "EARLY_BIRD" | "BALANCED" | "NIGHT_OWL";
 export type GuestPolicy = "NO_GUESTS" | "OCCASIONAL" | "FREQUENT" | "OVERNIGHT_OK";
 export type SmokingHabit = "NON_SMOKER" | "OUTSIDE_ONLY" | "REGULAR";
 export type DrinkingHabit = "NEVER" | "SOCIAL" | "REGULAR";
+export type Religion = "ISLAM" | "CHRISTIANITY" | "TRADITIONAL" | "OTHER" | "PREFER_NOT_TO_SAY";
+export type ReligiousPreference = "OPEN_TO_ALL" | "SAME_FAITH_ONLY" | "DO_NOT_MIND";
 
 export interface MatchableProfile {
   id?: string;
@@ -21,6 +23,8 @@ export interface MatchableProfile {
   age?: number | null;
   gender: Gender;
   genderPreference: GenderPreference;
+  religion?: Religion;
+  religiousPreference?: ReligiousPreference;
   occupation: OccupationType;
   cleanliness: number; // 1 to 5
   sleepSchedule: SleepSchedule;
@@ -115,6 +119,26 @@ export function evaluateHardConstraints(
   }
   if (!acceptsGender(b.genderPreference, b.gender, a.gender)) {
     return { passed: false, reason: "Candidate does not meet your gender preference" };
+  }
+
+  // 2b. Mutual Religious Preference Dealbreaker
+  if (
+    a.religiousPreference === "SAME_FAITH_ONLY" &&
+    a.religion &&
+    a.religion !== "PREFER_NOT_TO_SAY" &&
+    b.religion &&
+    b.religion !== a.religion
+  ) {
+    return { passed: false, reason: "Religious faith requirement mismatch" };
+  }
+  if (
+    b.religiousPreference === "SAME_FAITH_ONLY" &&
+    b.religion &&
+    b.religion !== "PREFER_NOT_TO_SAY" &&
+    a.religion &&
+    a.religion !== b.religion
+  ) {
+    return { passed: false, reason: "Candidate requires flatmate of same religious faith" };
   }
 
   // 3. Smoking Dealbreaker
@@ -311,6 +335,14 @@ export function calculateCompatibility(
   }
   if (sSleep >= 0.9) {
     topReasons.push(`Synchronized sleep rhythms (${a.sleepSchedule.replace("_", " ").toLowerCase()})`);
+  }
+  if (
+    a.religion &&
+    b.religion &&
+    a.religion === b.religion &&
+    a.religion !== "PREFER_NOT_TO_SAY"
+  ) {
+    topReasons.push(`Shared faith background (${a.religion.toLowerCase()})`);
   }
   if (shared.length > 0) {
     topReasons.push(`${shared.length} shared interest${shared.length > 1 ? "s" : ""}: ${shared.slice(0, 3).join(", ")}`);

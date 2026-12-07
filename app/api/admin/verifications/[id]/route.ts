@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { createNotification } from "@/lib/notifications";
+import { sendVerificationStatusEmail } from "@/lib/email";
 
 export async function PATCH(
   request: Request,
@@ -48,6 +49,7 @@ export async function PATCH(
       data: { verificationStatus: newStatus },
     });
 
+    // In-app notification
     await createNotification({
       userId: verificationReq.userId,
       type: "VERIFICATION_UPDATE",
@@ -58,6 +60,16 @@ export async function PATCH(
           : reviewerNote || "Your verification could not be approved. Please review your details in Settings.",
       link: "/settings",
     });
+
+    // Email notification
+    if (verificationReq.user?.email) {
+      await sendVerificationStatusEmail({
+        to: verificationReq.user.email,
+        name: verificationReq.user.name,
+        approved: action === "APPROVE",
+        reason: reviewerNote,
+      });
+    }
 
     return NextResponse.json({ success: true, status: newStatus });
   } catch (error) {

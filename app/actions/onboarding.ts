@@ -35,6 +35,8 @@ export async function saveOnboardingProfile(rawData: unknown) {
         age: data.age,
         gender: data.gender,
         genderPreference: data.genderPreference,
+        religion: data.religion,
+        religiousPreference: data.religiousPreference,
         occupation: data.occupation,
         occupationTitle: data.occupationTitle,
         bio: data.bio,
@@ -61,6 +63,8 @@ export async function saveOnboardingProfile(rawData: unknown) {
         age: data.age,
         gender: data.gender,
         genderPreference: data.genderPreference,
+        religion: data.religion,
+        religiousPreference: data.religiousPreference,
         occupation: data.occupation,
         occupationTitle: data.occupationTitle,
         bio: data.bio,
@@ -79,8 +83,9 @@ export async function saveOnboardingProfile(rawData: unknown) {
     });
 
     // 2. Handle optional ID / NIN Verification submission
+    const currentStatus = (session.user as { verificationStatus?: string }).verificationStatus;
     let verificationStatus: "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED" =
-      (session.user.verificationStatus as "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED") || "UNVERIFIED";
+      (currentStatus as "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED") || "UNVERIFIED";
 
     if (data.idNumber && data.idType) {
       const last4 = data.idNumber.slice(-4);
@@ -100,12 +105,13 @@ export async function saveOnboardingProfile(rawData: unknown) {
       verificationStatus = "PENDING";
     }
 
-    // 3. Mark User onboarding completed
+    // 3. Mark User onboarding completed & save profile image if uploaded
     await prisma.user.update({
       where: { id: userId },
       data: {
         onboardingCompleted: true,
         verificationStatus,
+        ...(data.image ? { image: data.image } : {}),
       },
     });
 

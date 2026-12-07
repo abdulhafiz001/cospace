@@ -34,6 +34,20 @@ enum GenderPreference {
   SAME_GENDER
 }
 
+enum Religion {
+  ISLAM
+  CHRISTIANITY
+  TRADITIONAL
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum ReligiousPreference {
+  OPEN_TO_ALL
+  SAME_FAITH_ONLY
+  DO_NOT_MIND
+}
+
 enum OccupationType {
   STUDENT
   NYSC
@@ -181,6 +195,16 @@ model PasswordResetToken {
   @@index([email])
 }
 
+model EmailVerificationCode {
+  id        String   @id @default(cuid())
+  email     String
+  code      String   // 6-digit OTP code
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
 model FlatmateProfile {
   id                 String           @id @default(cuid())
   userId             String           @unique
@@ -194,6 +218,8 @@ model FlatmateProfile {
   age                Int?
   gender             Gender
   genderPreference   GenderPreference @default(ANY)
+  religion           Religion         @default(PREFER_NOT_TO_SAY)
+  religiousPreference ReligiousPreference @default(OPEN_TO_ALL)
   occupation         OccupationType
   occupationTitle    String?
   bio                String?          @db.Text

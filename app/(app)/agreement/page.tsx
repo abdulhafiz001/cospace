@@ -280,7 +280,7 @@ function AgreementHub() {
                   </div>
                 </div>
                 <div className="p-3 bg-white rounded-xl border border-[#E2E8F0]">
-                  <div className="text-[#64748B] text-[10px] uppercase font-bold">{partnerProfile.name}'s Share ({partnerSharePct}%)</div>
+                  <div className="text-[#64748B] text-[10px] uppercase font-bold">{partnerProfile.name}&apos;s Share ({partnerSharePct}%)</div>
                   <div className="text-base font-black text-[#059669] mt-0.5">
                     {formatNaira((annualRentTotal * partnerSharePct) / 100)} / yr
                   </div>
@@ -358,7 +358,7 @@ function AgreementHub() {
             </div>
             <h3 className="font-bold text-[#0F172A] text-sm">No Co-Living Agreements Drafted</h3>
             <p className="text-xs text-[#64748B] max-w-sm mx-auto">
-              When you find a high-compatibility match, click "Draft Agreement" from their profile or chat to generate a rent-split summary.
+              When you find a high-compatibility match, click &ldquo;Draft Agreement&rdquo; from their profile or chat to generate a rent-split summary.
             </p>
             <Link
               href="/dashboard"

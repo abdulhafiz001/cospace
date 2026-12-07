@@ -14,17 +14,41 @@ export default function PwaRegistrar() {
   const [showBanner, setShowBanner] = useState(false);
 
   useEffect(() => {
+    // 1. Register ServiceWorker
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker
         .register("/sw.js")
-        .then((reg) => console.log("CoSpace ServiceWorker registered:", reg.scope))
+        .then((reg) => {
+          // If in standalone PWA and notification is not determined, request permission
+          const isStandalone = window.matchMedia("(display-mode: standalone)").matches;
+          if (isStandalone && "Notification" in window && Notification.permission === "default") {
+            Notification.requestPermission().then((permission) => {
+              if (permission === "granted") {
+                reg.showNotification("CoSpace Abuja", {
+                  body: "Push alerts active! You will receive high match and message notifications.",
+                  icon: "/images/copace-icon-nobg.png",
+                });
+              }
+            });
+          }
+        })
         .catch((err) => console.log("ServiceWorker registration failed:", err));
+    }
+
+    // 2. Install Prompt (Only show if not dismissed in this session)
+    const isDismissed = sessionStorage.getItem("cospace_pwa_dismissed") === "true";
+    const isStandalone = window.matchMedia("(display-mode: standalone)").matches;
+
+    if (isDismissed || isStandalone) {
+      return;
     }
 
     const handler = (e: Event) => {
       e.preventDefault();
       setInstallPrompt(e as BeforeInstallPromptEvent);
-      setShowBanner(true);
+      if (sessionStorage.getItem("cospace_pwa_dismissed") !== "true") {
+        setShowBanner(true);
+      }
     };
 
     window.addEventListener("beforeinstallprompt", handler);
@@ -37,8 +61,14 @@ export default function PwaRegistrar() {
     const { outcome } = await installPrompt.userChoice;
     if (outcome === "accepted") {
       setShowBanner(false);
+      sessionStorage.setItem("cospace_pwa_dismissed", "true");
     }
     setInstallPrompt(null);
+  };
+
+  const handleDismiss = () => {
+    setShowBanner(false);
+    sessionStorage.setItem("cospace_pwa_dismissed", "true");
   };
 
   if (!showBanner) return null;
@@ -68,8 +98,9 @@ export default function PwaRegistrar() {
           <span>Install</span>
         </button>
         <button
-          onClick={() => setShowBanner(false)}
+          onClick={handleDismiss}
           className="p-1 text-slate-400 hover:text-white"
+          title="Dismiss install prompt"
         >
           <X className="w-4 h-4" />
         </button>

@@ -62,6 +62,8 @@ export async function GET(
         age: targetProfile.age,
         gender: targetProfile.gender,
         genderPreference: targetProfile.genderPreference,
+        religion: targetProfile.religion,
+        religiousPreference: targetProfile.religiousPreference,
         occupation: targetProfile.occupation,
         occupationTitle: targetProfile.occupationTitle,
         bio: targetProfile.bio,

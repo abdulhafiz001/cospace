@@ -75,8 +75,12 @@ export async function GET(request: Request) {
         return {
           userId: cand.userId,
           name: cand.user.name,
+          image: cand.user.image,
           age: cand.age,
           gender: cand.gender,
+          genderPreference: cand.genderPreference,
+          religion: cand.religion,
+          religiousPreference: cand.religiousPreference,
           occupation: cand.occupation,
           occupationTitle: cand.occupationTitle,
           primaryDistrict: cand.primaryDistrict,

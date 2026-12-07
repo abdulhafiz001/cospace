@@ -15,7 +15,8 @@ import {
 import MatchScoreBadge from "@/components/matching/MatchScoreBadge";
 import { formatNaira } from "@/lib/constants/abuja";
 
-export const instant = false;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export default async function SavedPage() {
   const session = await auth();

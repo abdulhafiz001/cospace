@@ -74,7 +74,7 @@ export async function PATCH(
     }
 
     const isCreator = agreement.creatorId === userId;
-    const updateData: any = {};
+    const updateData: Record<string, unknown> = {};
 
     // Action: Mark as Agreed
     if (body.action === "MARK_AGREED") {

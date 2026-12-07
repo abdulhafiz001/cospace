@@ -32,14 +32,16 @@ export const resetPasswordSchema = z
     path: ["confirmPassword"]
   });
 
-export const onboardingStep1Schema = z.object({
+export const onboardingStep1BaseSchema = z.object({
   city: z.string().default("Abuja"),
   primaryDistrict: z.string().min(2, "Please select your primary Abuja district"),
   preferredDistricts: z.array(z.string()).default([]),
   budgetMin: z.number().int().min(200000, "Minimum annual budget is ₦200,000"),
   budgetMax: z.number().int().min(300000, "Maximum annual budget must be at least ₦300,000"),
   moveInTimeline: z.enum(["IMMEDIATE", "WITHIN_1_MONTH", "WITHIN_3_MONTHS", "FLEXIBLE"])
-}).refine((data) => data.budgetMax >= data.budgetMin, {
+});
+
+export const onboardingStep1Schema = onboardingStep1BaseSchema.refine((data) => data.budgetMax >= data.budgetMin, {
   message: "Maximum budget cannot be less than minimum budget",
   path: ["budgetMax"]
 });
@@ -48,9 +50,12 @@ export const onboardingStep2Schema = z.object({
   age: z.number().int().min(18, "Must be at least 18 years old").max(70).optional().nullable(),
   gender: z.enum(["MALE", "FEMALE", "NON_BINARY", "PREFER_NOT_TO_SAY"]),
   genderPreference: z.enum(["ANY", "MALE_ONLY", "FEMALE_ONLY", "SAME_GENDER"]).default("ANY"),
+  religion: z.enum(["ISLAM", "CHRISTIANITY", "TRADITIONAL", "OTHER", "PREFER_NOT_TO_SAY"]).default("PREFER_NOT_TO_SAY"),
+  religiousPreference: z.enum(["OPEN_TO_ALL", "SAME_FAITH_ONLY", "DO_NOT_MIND"]).default("OPEN_TO_ALL"),
   occupation: z.enum(["STUDENT", "NYSC", "NINE_TO_FIVE", "REMOTE", "SELF_EMPLOYED"]),
   occupationTitle: z.string().optional().nullable(),
-  bio: z.string().max(500, "Bio should be under 500 characters").optional().nullable()
+  bio: z.string().max(500, "Bio should be under 500 characters").optional().nullable(),
+  image: z.string().optional().nullable()
 });
 
 export const onboardingStep3Schema = z.object({
@@ -73,10 +78,14 @@ export const onboardingStep4Schema = z.object({
   documentUrl: z.string().optional().nullable()
 });
 
-export const fullOnboardingSchema = onboardingStep1Schema
+export const fullOnboardingSchema = onboardingStep1BaseSchema
   .merge(onboardingStep2Schema)
   .merge(onboardingStep3Schema)
-  .merge(onboardingStep4Schema);
+  .merge(onboardingStep4Schema)
+  .refine((data) => data.budgetMax >= data.budgetMin, {
+    message: "Maximum budget cannot be less than minimum budget",
+    path: ["budgetMax"]
+  });
 
 export const meetupProposalSchema = z.object({
   conversationId: z.string().min(1, "Conversation ID is required"),

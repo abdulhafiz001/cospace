@@ -146,8 +146,12 @@ export default function Sidebar({
       <div className="p-3 border-t border-[#F1F5F9] bg-[#F8FAFC]/50">
         <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#E2E8F0]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0">
-              {user.name.charAt(0).toUpperCase()}
+            <div className="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center flex-shrink-0 overflow-hidden">
+              {user.image ? (
+                <img src={user.image} alt={user.name} className="w-full h-full object-cover" />
+              ) : (
+                user.name.charAt(0).toUpperCase()
+              )}
             </div>
             <div className="min-w-0">
               <div className="text-xs font-bold text-[#0F172A] truncate flex items-center gap-1">
