@@ -44,10 +44,11 @@ export async function GET(request: Request) {
     });
     const savedSet = new Set(savedRecords.map((s) => s.targetUserId));
 
-    // 3. Fetch all other profiles
+    // 3. Fetch all other non-admin flatmate profiles
     const candidates = await prisma.flatmateProfile.findMany({
       where: {
         userId: { not: userId },
+        user: { role: "USER" },
       },
       include: {
         user: {

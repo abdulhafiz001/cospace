@@ -19,12 +19,13 @@ export async function GET() {
       profiles,
       pendingRequests,
     ] = await Promise.all([
-      prisma.user.count(),
-      prisma.user.count({ where: { verificationStatus: "VERIFIED" } }),
-      prisma.verificationRequest.count({ where: { status: "PENDING" } }),
+      prisma.user.count({ where: { role: "USER" } }),
+      prisma.user.count({ where: { role: "USER", verificationStatus: "VERIFIED" } }),
+      prisma.verificationRequest.count({ where: { status: "PENDING", user: { role: "USER" } } }),
       prisma.meetupProposal.count({ where: { status: { in: ["PENDING", "ACCEPTED"] } } }),
       prisma.coLivingAgreement.count({ where: { status: "AGREED" } }),
       prisma.flatmateProfile.findMany({
+        where: { user: { role: "USER" } },
         select: {
           primaryDistrict: true,
           budgetMin: true,
@@ -32,7 +33,7 @@ export async function GET() {
         },
       }),
       prisma.verificationRequest.findMany({
-        where: { status: "PENDING" },
+        where: { status: "PENDING", user: { role: "USER" } },
         include: {
           user: {
             select: {

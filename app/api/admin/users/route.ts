@@ -12,11 +12,11 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const search = searchParams.get("search")?.trim().toLowerCase();
-    const roleFilter = searchParams.get("role");
     const statusFilter = searchParams.get("status");
 
     const users = await prisma.user.findMany({
       where: {
+        role: "USER",
         ...(search
           ? {
               OR: [
@@ -26,7 +26,6 @@ export async function GET(request: Request) {
               ],
             }
           : {}),
-        ...(roleFilter && roleFilter !== "ALL" ? { role: roleFilter as "USER" | "ADMIN" } : {}),
         ...(statusFilter && statusFilter !== "ALL"
           ? { verificationStatus: statusFilter as "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED" }
           : {}),
@@ -82,9 +81,22 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "User ID required" }, { status: 400 });
     }
 
-    // Prevent deleting oneself
+    // Prevent deleting oneself or any ADMIN account via the user directory endpoint
     if (userId === session.user.id) {
       return NextResponse.json({ error: "You cannot delete your own admin account" }, { status: 400 });
+    }
+
+    const target = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, role: true },
+    });
+
+    if (!target) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+
+    if (target.role === "ADMIN") {
+      return NextResponse.json({ error: "Administrator accounts cannot be deleted from the user directory" }, { status: 403 });
     }
 
     await prisma.user.delete({

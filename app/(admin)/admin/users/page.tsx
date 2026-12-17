@@ -62,7 +62,6 @@ export default function ManageUsersPage() {
   const [users, setUsers] = useState<UserDirectoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
 
   // Slide-over details drawer
@@ -77,7 +76,6 @@ export default function ManageUsersPage() {
     try {
       const params = new URLSearchParams();
       if (search) params.set("search", search);
-      if (roleFilter !== "ALL") params.set("role", roleFilter);
       if (statusFilter !== "ALL") params.set("status", statusFilter);
 
       const res = await fetch(`/api/admin/users?${params.toString()}`);
@@ -97,7 +95,7 @@ export default function ManageUsersPage() {
       loadUsers();
     }, 300);
     return () => clearTimeout(timer);
-  }, [search, roleFilter, statusFilter]);
+  }, [search, statusFilter]);
 
   const handleDeleteUser = async () => {
     if (!deletingUser) return;
@@ -165,16 +163,6 @@ export default function ManageUsersPage() {
 
         <div className="flex items-center gap-2">
           <select
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="px-3 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-slate-300 focus:outline-none focus:border-emerald-500"
-          >
-            <option value="ALL">All Roles</option>
-            <option value="USER">Standard Users</option>
-            <option value="ADMIN">Administrators</option>
-          </select>
-
-          <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
             className="px-3 py-2 bg-slate-800/80 border border-slate-700 rounded-xl text-xs text-slate-300 focus:outline-none focus:border-emerald-500"
@@ -195,7 +183,6 @@ export default function ManageUsersPage() {
             <thead className="bg-slate-950/60 border-b border-slate-800 text-[10px] uppercase font-bold text-slate-400 tracking-wider">
               <tr>
                 <th className="py-3.5 px-5">User</th>
-                <th className="py-3.5 px-4">Role</th>
                 <th className="py-3.5 px-4">Verification</th>
                 <th className="py-3.5 px-4">Primary District</th>
                 <th className="py-3.5 px-4">Annual Budget</th>
@@ -206,14 +193,14 @@ export default function ManageUsersPage() {
             <tbody className="divide-y divide-slate-800">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={6} className="py-12 text-center text-slate-400">
                     <Loader2 className="w-6 h-6 animate-spin mx-auto text-emerald-400 mb-2" />
                     <span>Loading directory...</span>
                   </td>
                 </tr>
               ) : users.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-slate-400">
+                  <td colSpan={6} className="py-12 text-center text-slate-400">
                     No users matching criteria found.
                   </td>
                 </tr>
@@ -235,19 +222,6 @@ export default function ManageUsersPage() {
                           <div className="text-[11px] text-slate-400 truncate">{u.email}</div>
                         </div>
                       </div>
-                    </td>
-
-                    {/* Role */}
-                    <td className="py-4 px-4">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          u.role === "ADMIN"
-                            ? "bg-purple-950/60 text-purple-400 border border-purple-800/60"
-                            : "bg-slate-800 text-slate-300"
-                        }`}
-                      >
-                        {u.role}
-                      </span>
                     </td>
 
                     {/* Verification Status */}
