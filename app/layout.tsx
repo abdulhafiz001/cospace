@@ -18,11 +18,6 @@ export const metadata: Metadata = {
   description:
     "Design and Implementation of a Cloud-Based Compatibility-Driven Flatmate Matching System for Cost-Shared Housing in Abuja, Nigeria.",
   manifest: "/manifest.webmanifest",
-  icons: {
-    icon: "/images/cospace-icon-logo.png",
-    shortcut: "/images/cospace-icon-logo.png",
-    apple: "/images/cospace-icon-logo.png",
-  },
 };
 
 export const viewport: Viewport = {

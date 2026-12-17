@@ -31,12 +31,14 @@ export async function sendEmailOtp({
   const fromAddress = process.env.MAIL_FROM_ADDRESS || "noreply@cospace.ng";
   const fromName = process.env.MAIL_FROM_NAME || "CoSpace Abuja";
 
-  // Console fallback for testing & local development
-  console.log(`\n========================================`);
-  console.log(`📧 [CoSpace Email OTP Dispatcher]`);
-  console.log(`To: ${to} (${name || "User"})`);
-  console.log(`Verification Code: [ ${code} ]`);
-  console.log(`========================================\n`);
+  // Console fallback only in local development (never log OTPs in production)
+  if (process.env.NODE_ENV !== "production") {
+    console.log(`\n========================================`);
+    console.log(`📧 [CoSpace Email OTP Dispatcher]`);
+    console.log(`To: ${to} (${name || "User"})`);
+    console.log(`Verification Code: [ ${code} ]`);
+    console.log(`========================================\n`);
+  }
 
   const transporter = getTransporter();
   if (!transporter) {
@@ -209,6 +211,79 @@ export async function sendVerificationStatusEmail({
     return { success: true };
   } catch (error: unknown) {
     console.error("Status email dispatch error:", error);
+    return { success: true, error: "Failed to dispatch email over SMTP" };
+  }
+}
+
+export async function sendPasswordResetEmail({
+  to,
+  name,
+  resetUrl,
+}: {
+  to: string;
+  name?: string;
+  resetUrl: string;
+}): Promise<{ success: boolean; error?: string }> {
+  const fromAddress = process.env.MAIL_FROM_ADDRESS || "noreply@cospace.ng";
+  const fromName = process.env.MAIL_FROM_NAME || "CoSpace Abuja";
+
+  if (process.env.NODE_ENV !== "production") {
+    console.log(`\n========================================`);
+    console.log(`🔑 [CoSpace Password Reset Email]`);
+    console.log(`To: ${to} (${name || "User"})`);
+    console.log(`Reset Link: ${resetUrl}`);
+    console.log(`========================================\n`);
+  }
+
+  const transporter = getTransporter();
+  if (!transporter) {
+    return { success: true };
+  }
+
+  try {
+    const htmlContent = `
+    <!DOCTYPE html>
+    <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F8FAFC; margin: 0; padding: 20px; color: #0F172A; }
+          .container { max-width: 500px; margin: 0 auto; background: #ffffff; border-radius: 16px; border: 1px solid #E2E8F0; padding: 32px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); }
+          .logo { color: #059669; font-size: 24px; font-weight: 800; text-align: center; margin-bottom: 24px; }
+          .btn { display: inline-block; background-color: #059669; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 12px; font-weight: 700; font-size: 13px; margin: 20px 0; }
+          .footer { font-size: 11px; color: #64748B; text-align: center; margin-top: 24px; line-height: 1.5; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="logo">Co<span style="color:#0F172A">Space</span></div>
+          <h2 style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">Reset Your Password</h2>
+          <p style="font-size: 13px; color: #475569; line-height: 1.6;">
+            Hello ${name || "there"}, we received a request to reset your CoSpace password. Click the button below to choose a new password.
+          </p>
+          <div style="text-align: center;">
+            <a href="${resetUrl}" class="btn">Reset Password</a>
+          </div>
+          <p style="font-size: 12px; color: #64748B;">This link expires in 1 hour. If you did not request a password reset, you can safely ignore this email.</p>
+          <div class="footer">
+            &copy; 2026 CoSpace. Abuja, Nigeria.
+          </div>
+        </div>
+      </body>
+    </html>
+    `;
+
+    await transporter.sendMail({
+      from: `"${fromName}" <${fromAddress}>`,
+      to,
+      subject: "Reset your CoSpace password",
+      text: `Reset your CoSpace password using this link (expires in 1 hour): ${resetUrl}`,
+      html: htmlContent,
+    });
+
+    return { success: true };
+  } catch (error: unknown) {
+    console.error("Password reset email dispatch error:", error);
     return { success: true, error: "Failed to dispatch email over SMTP" };
   }
 }

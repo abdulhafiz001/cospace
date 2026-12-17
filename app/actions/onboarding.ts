@@ -1,5 +1,6 @@
 "use server";
 
+import crypto from "crypto";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { fullOnboardingSchema } from "@/lib/validations";
@@ -88,8 +89,9 @@ export async function saveOnboardingProfile(rawData: unknown) {
       (currentStatus as "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED") || "UNVERIFIED";
 
     if (data.idNumber && data.idType) {
-      const last4 = data.idNumber.slice(-4);
-      const hash = Buffer.from(data.idNumber).toString("base64");
+      const cleanId = data.idNumber.trim();
+      const last4 = cleanId.slice(-4);
+      const hash = crypto.createHash("sha256").update(cleanId).digest("hex");
 
       await prisma.verificationRequest.create({
         data: {

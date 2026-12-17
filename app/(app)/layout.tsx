@@ -36,6 +36,10 @@ export default async function AuthenticatedLayout({
     redirect("/login");
   }
 
+  if (user.role === "ADMIN") {
+    redirect("/admin");
+  }
+
   if (!user.onboardingCompleted) {
     redirect("/onboarding");
   }

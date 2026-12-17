@@ -31,7 +31,18 @@ export async function GET(request: Request) {
           ? { verificationStatus: statusFilter as "UNVERIFIED" | "PENDING" | "VERIFIED" | "REJECTED" }
           : {}),
       },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        emailVerified: true,
+        image: true,
+        phone: true,
+        role: true,
+        verificationStatus: true,
+        onboardingCompleted: true,
+        createdAt: true,
+        updatedAt: true,
         profile: true,
         verificationRequests: {
           orderBy: { submittedAt: "desc" },

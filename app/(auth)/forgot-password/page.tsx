@@ -13,7 +13,6 @@ function ForgotPasswordContent() {
   // Request flow
   const [email, setEmail] = useState("");
   const [requestSubmitted, setRequestSubmitted] = useState(false);
-  const [demoResetUrl, setDemoResetUrl] = useState<string | null>(null);
 
   // Reset flow (if token present)
   const [password, setPassword] = useState("");
@@ -33,9 +32,6 @@ function ForgotPasswordContent() {
       setError(res.error || "Failed to process password reset request");
     } else {
       setRequestSubmitted(true);
-      if (res.demoResetUrl) {
-        setDemoResetUrl(res.demoResetUrl);
-      }
     }
     setLoading(false);
   };
@@ -163,20 +159,11 @@ function ForgotPasswordContent() {
       {requestSubmitted ? (
         <div className="space-y-4">
           <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">
-            <p className="font-semibold mb-1">Reset link generated</p>
+            <p className="font-semibold mb-1">Check your email inbox</p>
             <p className="text-xs text-emerald-700">
-              In production, a password reset link is sent to your email. For this capstone demo, click the link below to set your new password immediately:
+              If an account exists for <span className="font-semibold">{email}</span>, we&apos;ve sent a secure password reset link that expires in 1 hour.
             </p>
           </div>
-          {demoResetUrl && (
-            <Link
-              href={demoResetUrl}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-[#059669] text-white font-medium text-sm hover:bg-[#047857]"
-            >
-              <span>Click to Reset Password Now</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          )}
         </div>
       ) : (
         <form onSubmit={handleRequestSubmit} className="space-y-4">

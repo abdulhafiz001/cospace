@@ -1,5 +1,6 @@
 "use server";
 
+import crypto from "crypto";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
@@ -74,6 +75,10 @@ export async function changePassword(data: { currentPassword: string; newPasswor
       return { success: false, error: "Unauthorized" };
     }
 
+    if (!data.newPassword || data.newPassword.length < 6) {
+      return { success: false, error: "New password must be at least 6 characters" };
+    }
+
     const user = await prisma.user.findUnique({
       where: { id: session.user.id },
     });
@@ -108,8 +113,9 @@ export async function submitVerification(data: { idType: string; idNumber: strin
     }
     const userId = session.user.id;
 
-    const last4 = data.idNumber.slice(-4);
-    const hash = Buffer.from(data.idNumber).toString("base64");
+    const cleanId = data.idNumber.trim();
+    const last4 = cleanId.slice(-4);
+    const hash = crypto.createHash("sha256").update(cleanId).digest("hex");
 
     await prisma.verificationRequest.create({
       data: {

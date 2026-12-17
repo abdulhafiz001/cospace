@@ -520,7 +520,7 @@ async function main() {
     },
   ];
 
-  const createdUsers: any[] = [];
+  const createdUsers: Awaited<ReturnType<typeof prisma.user.create>>[] = [];
 
   for (const p of rawProfiles) {
     const user = await prisma.user.create({

@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# project documents (untracked)
+CoSpace_Project_Chapters_1_to_3.docx

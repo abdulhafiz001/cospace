@@ -28,10 +28,34 @@ export async function POST(request: Request) {
 
     const data = await request.formData();
     const file: File | null = data.get("file") as unknown as File;
-    const folder = (data.get("folder") as string) || "cospace_profiles";
+    const requestedFolder = (data.get("folder") as string) || "cospace_profiles";
+    const ALLOWED_FOLDERS = new Set(["cospace_profiles", "cospace_verifications", "cospace_avatars"]);
+    const folder = ALLOWED_FOLDERS.has(requestedFolder) ? requestedFolder : "cospace_profiles";
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
+    }
+
+    const ALLOWED_MIME_TYPES = new Set([
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/gif",
+      "application/pdf",
+    ]);
+    if (!ALLOWED_MIME_TYPES.has(file.type)) {
+      return NextResponse.json(
+        { error: "Unsupported file type. Upload a JPG, PNG, WebP, GIF, or PDF file." },
+        { status: 400 }
+      );
+    }
+
+    const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      return NextResponse.json(
+        { error: "File is too large. Maximum allowed size is 5 MB." },
+        { status: 400 }
+      );
     }
 
     const bytes = await file.arrayBuffer();

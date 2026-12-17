@@ -1,6 +1,7 @@
 import React from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import AdminSidebar from "./AdminSidebar";
 
 export const dynamic = "force-dynamic";
@@ -15,6 +16,16 @@ export default async function AdminLayout({
   const role = (session?.user as { role?: string })?.role;
 
   if (!session?.user?.id || role !== "ADMIN") {
+    redirect("/admin/login");
+  }
+
+  // Re-verify ADMIN role against live database record
+  const dbAdmin = await prisma.user.findUnique({
+    where: { id: session.user.id },
+    select: { id: true, role: true },
+  });
+
+  if (!dbAdmin || dbAdmin.role !== "ADMIN") {
     redirect("/admin/login");
   }
 

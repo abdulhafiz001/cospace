@@ -1,9 +1,10 @@
 "use server";
 
+import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { signupSchema, forgotPasswordSchema, resetPasswordSchema } from "@/lib/validations";
-import { sendEmailOtp } from "@/lib/email";
+import { sendEmailOtp, sendPasswordResetEmail } from "@/lib/email";
 
 export async function registerUser(formData: {
   name: string;
@@ -41,8 +42,8 @@ export async function registerUser(formData: {
       },
     });
 
-    // Generate 6-digit OTP code for email verification
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    // Generate cryptographically secure 6-digit OTP code for email verification
+    const code = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 1000 * 60 * 15); // 15 mins
 
     await prisma.emailVerificationCode.create({
@@ -82,7 +83,7 @@ export async function resendVerificationCode(email: string) {
       where: { email: lowerEmail },
     });
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = crypto.randomInt(100000, 1000000).toString();
     const expiresAt = new Date(Date.now() + 1000 * 60 * 15);
 
     await prisma.emailVerificationCode.create({
@@ -153,10 +154,10 @@ export async function requestPasswordReset(email: string) {
     });
 
     if (!user) {
-      return { success: true, message: "If an account exists, a reset link has been generated." };
+      return { success: true, message: "If an account exists for that email, a password reset link has been sent." };
     }
 
-    const token = Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+    const token = crypto.randomBytes(32).toString("hex");
     const expiresAt = new Date(Date.now() + 1000 * 60 * 60); // 1 hour
 
     await prisma.passwordResetToken.create({
@@ -167,10 +168,18 @@ export async function requestPasswordReset(email: string) {
       },
     });
 
+    const baseUrl = (process.env.NEXTAUTH_URL || process.env.AUTH_URL || "http://localhost:3000").replace(/\/$/, "");
+    const resetUrl = `${baseUrl}/forgot-password?token=${token}`;
+
+    await sendPasswordResetEmail({
+      to: user.email,
+      name: user.name,
+      resetUrl,
+    });
+
     return {
       success: true,
-      message: "Reset token generated successfully.",
-      demoResetUrl: `/forgot-password?token=${token}`,
+      message: "If an account exists for that email, a password reset link has been sent.",
     };
   } catch (error) {
     console.error("Password reset request error:", error);

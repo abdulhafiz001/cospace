@@ -2,16 +2,16 @@
 
 import React, { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Mail, Lock, ArrowRight, AlertCircle, Loader2, Eye, EyeOff } from "lucide-react";
 
 function LoginContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const callbackUrl = searchParams.get("callbackUrl") || "/dashboard";
+  const initialEmail = searchParams.get("email") || "";
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -33,34 +33,12 @@ function LoginContent() {
       if (!res || res.error) {
         setError("Invalid email or password. Please try again.");
       } else {
-        router.push(callbackUrl);
-        router.refresh();
+        window.location.href = callbackUrl;
       }
     } catch {
       setError("An unexpected error occurred during login.");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleDemoLogin = async (demoEmail: string, roleTitle: string) => {
-    setLoading(true);
-    setError(null);
-    setEmail(demoEmail);
-    setPassword("password123");
-
-    const res = await signIn("credentials", {
-      redirect: false,
-      email: demoEmail,
-      password: "password123",
-    });
-
-    if (!res || res.error) {
-      setError(`Failed to sign in as ${roleTitle}. Run database seeding first.`);
-      setLoading(false);
-    } else {
-      router.push(callbackUrl);
-      router.refresh();
     }
   };
 
@@ -91,6 +69,7 @@ function LoginContent() {
             <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -116,6 +95,7 @@ function LoginContent() {
             <Lock className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -164,32 +144,7 @@ function LoginContent() {
         </button>
       </form>
 
-      {/* Quick Demo Credentials Access */}
-      <div className="pt-3 border-t border-[#E2E8F0] space-y-2">
-        <p className="text-[11px] font-semibold text-[#64748B] uppercase tracking-wider text-center">
-          One-Click Demo Accounts (Abuja Seed Data)
-        </p>
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <button
-            type="button"
-            onClick={() => handleDemoLogin("kemi.adeola@gmail.com", "Kemi (Wuse II Flatmate)")}
-            className="p-2 border border-[#E2E8F0] rounded-lg bg-[#F8FAFC] text-[#0F172A] hover:bg-emerald-50 hover:border-emerald-200 text-left transition-colors"
-          >
-            <div className="font-semibold text-[11px]">Kemi Adeola</div>
-            <div className="text-[10px] text-[#64748B]">Wuse II • Tech Lead</div>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleDemoLogin("admin@cospace.ng", "Admin")}
-            className="p-2 border border-[#E2E8F0] rounded-lg bg-[#F8FAFC] text-[#0F172A] hover:bg-purple-50 hover:border-purple-200 text-left transition-colors"
-          >
-            <div className="font-semibold text-[11px] text-purple-700">Admin Account</div>
-            <div className="text-[10px] text-[#64748B]">ID Review &amp; Analytics</div>
-          </button>
-        </div>
-      </div>
-
-      <p className="text-center text-xs text-[#64748B]">
+      <p className="text-center text-xs text-[#64748B] pt-2 border-t border-[#E2E8F0]">
         Don&apos;t have an account yet?{" "}
         <Link href="/signup" className="font-semibold text-[#059669] hover:underline">
           Create free account

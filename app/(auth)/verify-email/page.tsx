@@ -2,12 +2,12 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
+import { signIn } from "next-auth/react";
 import { Mail, CheckCircle2, ArrowRight, AlertCircle, Loader2, RefreshCw } from "lucide-react";
-import { verifyEmailCode, resendVerificationCode } from "@/app/actions/auth";
+import { resendVerificationCode } from "@/app/actions/auth";
 
 function VerifyEmailContent() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email") || "";
 
@@ -27,6 +27,10 @@ function VerifyEmailContent() {
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!email.trim()) {
+      setError("Missing email address. Please return to sign up or use the link with your email.");
+      return;
+    }
     if (!code || code.length < 6) {
       setError("Please enter the complete 6-digit verification code");
       return;
@@ -37,18 +41,22 @@ function VerifyEmailContent() {
     setMessage(null);
 
     try {
-      const res = await verifyEmailCode(email, code);
-      if (!res.success) {
-        setError(res.error || "Verification failed");
+      const res = await signIn("email-otp", {
+        redirect: false,
+        email: email.trim().toLowerCase(),
+        code: code.trim(),
+      });
+
+      if (!res || res.error) {
+        setError("Invalid or expired 6-digit code. Please request a new one.");
         setLoading(false);
         return;
       }
 
       setMessage("Email verified successfully! Redirecting to setup your profile...");
       setTimeout(() => {
-        router.push("/onboarding");
-        router.refresh();
-      }, 1200);
+        window.location.href = "/onboarding";
+      }, 900);
     } catch {
       setError("An unexpected error occurred. Please try again.");
       setLoading(false);

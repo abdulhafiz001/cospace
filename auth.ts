@@ -11,6 +11,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
   adapter: PrismaAdapter(prisma),
   session: { strategy: "jwt" },
+  trustHost: true,
   providers: [
     ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
       ? [
@@ -21,6 +22,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         ]
       : []),
     Credentials({
+      id: "credentials",
       name: "Credentials",
       credentials: {
         email: { label: "Email", type: "email" },
@@ -48,6 +50,57 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           role: user.role,
           verificationStatus: user.verificationStatus,
           onboardingCompleted: user.onboardingCompleted,
+        };
+      },
+    }),
+    Credentials({
+      id: "email-otp",
+      name: "Email Verification OTP",
+      credentials: {
+        email: { label: "Email", type: "email" },
+        code: { label: "Code", type: "text" },
+      },
+      async authorize(credentials) {
+        const rawEmail = typeof credentials?.email === "string" ? credentials.email : "";
+        const rawCode = typeof credentials?.code === "string" ? credentials.code : "";
+        const lowerEmail = rawEmail.trim().toLowerCase();
+        const cleanCode = rawCode.trim();
+
+        if (!lowerEmail || cleanCode.length !== 6) return null;
+
+        const record = await prisma.emailVerificationCode.findFirst({
+          where: {
+            email: lowerEmail,
+            code: cleanCode,
+          },
+          orderBy: { createdAt: "desc" },
+        });
+
+        if (!record || record.expiresAt < new Date()) return null;
+
+        const user = await prisma.user.findUnique({
+          where: { email: lowerEmail },
+        });
+
+        if (!user) return null;
+
+        const updatedUser = await prisma.user.update({
+          where: { id: user.id },
+          data: { emailVerified: new Date() },
+        });
+
+        await prisma.emailVerificationCode.deleteMany({
+          where: { email: lowerEmail },
+        });
+
+        return {
+          id: updatedUser.id,
+          name: updatedUser.name,
+          email: updatedUser.email,
+          image: updatedUser.image,
+          role: updatedUser.role,
+          verificationStatus: updatedUser.verificationStatus,
+          onboardingCompleted: updatedUser.onboardingCompleted,
         };
       },
     }),

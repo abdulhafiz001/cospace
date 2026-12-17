@@ -53,8 +53,8 @@ export async function updateSavedNotes(savedMatchId: string, notes: string) {
       return { success: false, error: "Unauthorized" };
     }
 
-    await prisma.savedMatch.update({
-      where: { id: savedMatchId },
+    await prisma.savedMatch.updateMany({
+      where: { id: savedMatchId, userId: session.user.id },
       data: { notes },
     });
 

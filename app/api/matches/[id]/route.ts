@@ -56,7 +56,6 @@ export async function GET(
       candidate: {
         userId: targetProfile.userId,
         name: targetProfile.user.name,
-        email: targetProfile.user.email,
         image: targetProfile.user.image,
         verificationStatus: targetProfile.user.verificationStatus,
         age: targetProfile.age,

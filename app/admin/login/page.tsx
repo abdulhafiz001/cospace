@@ -3,8 +3,7 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { signIn, signOut } from "next-auth/react";
 import {
   Lock,
   Mail,
@@ -18,10 +17,8 @@ import {
 } from "lucide-react";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
-
-  const [email, setEmail] = useState("admin@cospace.ng");
-  const [password, setPassword] = useState("password123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -46,14 +43,14 @@ export default function AdminLoginPage() {
 
       // Check session role to ensure strictly ADMIN
       const sessionRes = await fetch("/api/admin/analytics");
-      if (sessionRes.status === 403) {
-        setError("Access denied. This terminal is strictly restricted to system administrators.");
+      if (!sessionRes.ok) {
+        await signOut({ redirect: false });
+        setError("Access denied. This portal is strictly restricted to system administrators.");
         setLoading(false);
         return;
       }
 
-      router.push("/admin");
-      router.refresh();
+      window.location.href = "/admin";
     } catch {
       setError("An unexpected server error occurred during admin authentication.");
       setLoading(false);
